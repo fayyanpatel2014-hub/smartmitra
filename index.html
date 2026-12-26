@@ -1,0 +1,337 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#090d1b">
+<title>SmartMitra AI</title>
+
+<style>
+*{box-sizing:border-box}
+body{
+ margin:0;background:#090d1b;color:#f5f6ff;
+ font-family:Arial,sans-serif;height:100dvh;
+ display:flex;overflow:hidden
+}
+button{cursor:pointer;color:inherit}
+.sidebar{
+ width:260px;background:#10162a;
+ border-right:1px solid #252e48;
+ padding:20px;display:flex;flex-direction:column;
+ transition:.25s
+}
+.brand{display:flex;align-items:center;gap:12px;margin-bottom:30px}
+.logo{
+ width:43px;height:43px;border-radius:15px;
+ display:grid;place-items:center;font-size:23px;
+ background:linear-gradient(135deg,#05d5ff,#7654ff);
+ box-shadow:0 0 25px #6555ff55
+}
+.brand h2{font-size:19px;margin:0}
+.brand small{color:#8d9ab7}
+.newchat{
+ padding:13px;border:1px solid #394568;
+ background:#1a2440;border-radius:12px;
+ text-align:left;font-size:14px
+}
+.newchat:hover{background:#28375c}
+.sideheading{
+ color:#8491ad;font-size:11px;
+ letter-spacing:2px;margin:28px 0 12px
+}
+#history{overflow:auto;flex:1}
+.historyitem{
+ padding:12px;border-radius:9px;
+ color:#b7c1d8;font-size:13px;
+ overflow:hidden;text-overflow:ellipsis;
+ white-space:nowrap;cursor:pointer
+}
+.historyitem:hover{background:#1c2742}
+.profile{
+ border-top:1px solid #29324b;
+ padding-top:18px;font-size:13px;color:#aab6d1
+}
+.main{flex:1;display:flex;flex-direction:column;min-width:0}
+header{
+ height:68px;display:flex;align-items:center;
+ justify-content:space-between;padding:0 22px;
+ border-bottom:1px solid #222b43;background:#0d1323
+}
+.headerleft{display:flex;align-items:center;gap:12px}
+.menu{
+ background:none;border:0;font-size:23px;
+ display:none
+}
+.status{font-size:12px;color:#56dba6}
+#chat{
+ flex:1;overflow:auto;padding:28px 6%;
+ display:flex;flex-direction:column;gap:20px
+}
+.welcome{
+ margin:auto;text-align:center;max-width:520px
+}
+.biglogo{
+ width:75px;height:75px;border-radius:25px;
+ display:grid;place-items:center;font-size:38px;
+ margin:auto auto 22px;
+ background:linear-gradient(135deg,#05d5ff,#7654ff);
+ box-shadow:0 0 45px #6256ff55
+}
+.welcome h1{
+ font-size:36px;margin:0 0 12px;
+ background:linear-gradient(90deg,#fff,#8b9cff,#49dfff);
+ color:transparent;background-clip:text
+}
+.welcome p{color:#929fbd;line-height:1.6}
+.suggestions{
+ display:grid;grid-template-columns:1fr 1fr;
+ gap:10px;margin-top:28px
+}
+.suggestion{
+ padding:13px;background:#131d34;
+ border:1px solid #293753;border-radius:12px;
+ color:#c9d3ea;text-align:left;font-size:13px
+}
+.suggestion:hover{border-color:#7165ff}
+.msg{
+ max-width:85%;padding:14px 17px;
+ border-radius:17px;line-height:1.65;
+ white-space:pre-wrap;overflow-wrap:anywhere;
+ font-size:15px
+}
+.user{
+ align-self:flex-end;background:#343b85;
+ border-bottom-right-radius:4px
+}
+.bot{
+ align-self:flex-start;background:#17233a;
+ border:1px solid #293752;border-bottom-left-radius:4px
+}
+.botlabel{color:#70d8ff;font-size:11px;margin-bottom:7px}
+.composer{
+ padding:14px 6% 20px;
+ background:#0d1323;border-top:1px solid #222b43
+}
+.inputbox{
+ display:flex;align-items:center;gap:10px;
+ padding:8px;background:#172139;
+ border:1px solid #34415f;border-radius:17px
+}
+input{
+ flex:1;min-width:0;background:transparent;
+ border:0;outline:0;color:white;
+ padding:11px;font-size:15px
+}
+.send{
+ width:43px;height:43px;border:0;border-radius:13px;
+ background:linear-gradient(135deg,#04c9ee,#7654ff);
+ font-size:19px
+}
+.send:disabled{opacity:.5}
+.note{text-align:center;color:#65718d;font-size:10px;margin-top:11px}
+@media(max-width:650px){
+ .sidebar{
+  position:fixed;z-index:5;top:0;bottom:0;left:0;
+  transform:translateX(-100%)
+ }
+ .sidebar.open{transform:translateX(0)}
+ .menu{display:block}
+ #chat{padding:22px 16px}
+ .composer{padding:12px}
+ .welcome h1{font-size:29px}
+ .msg{max-width:92%}
+ .suggestions{grid-template-columns:1fr}
+}
+</style>
+</head>
+
+<body>
+
+<aside class="sidebar" id="sidebar">
+ <div class="brand">
+  <div class="logo">🧠</div>
+  <div><h2>SmartMitra</h2><small>Think beyond.</small></div>
+ </div>
+
+ <button class="newchat" onclick="newChat()">＋ New Chat</button>
+ <div class="sideheading">RECENT CHATS</div>
+ <div id="history"></div>
+
+ <div class="profile">
+  ✦ SmartMitra AI<br>
+  <small>Powered by Groq</small>
+ </div>
+</aside>
+
+<main class="main">
+ <header>
+  <div class="headerleft">
+   <button class="menu" onclick="toggleMenu()">☰</button>
+   <strong>SmartMitra</strong>
+  </div>
+  <div class="status">● AI Connected</div>
+ </header>
+
+ <section id="chat">
+  <div class="welcome" id="welcome">
+   <div class="biglogo">🧠</div>
+   <h1>Think beyond.</h1>
+   <p>Your ideas deserve intelligent answers.<br>
+   What would you like to explore today?</p>
+   <div class="suggestions">
+    <button class="suggestion" onclick="ask('Explain artificial intelligence simply')">✦ Explain AI simply</button>
+    <button class="suggestion" onclick="ask('Give me creative project ideas')">✧ Creative ideas</button>
+    <button class="suggestion" onclick="ask('Help me learn programming')">⌘ Learn programming</button>
+    <button class="suggestion" onclick="ask('Tell me something interesting')">◎ Something interesting</button>
+   </div>
+  </div>
+ </section>
+
+ <footer class="composer">
+  <div class="inputbox">
+   <input id="message" placeholder="Ask SmartMitra anything..."
+    autocomplete="off">
+   <button class="send" id="send" onclick="sendMessage()">➤</button>
+  </div>
+  <div class="note">SmartMitra can make mistakes. Check important information.</div>
+ </footer>
+</main>
+
+<script>
+const API_URL =
+"https://smartmitra-ai.fayyanpatel2014.workers.dev";
+
+const chat=document.getElementById("chat");
+const input=document.getElementById("message");
+const send=document.getElementById("send");
+const historyBox=document.getElementById("history");
+
+let chats=[];
+let current=[];
+let busy=false;
+
+function toggleMenu(){
+ document.getElementById("sidebar").classList.toggle("open");
+}
+
+function addMessage(role,text){
+ const box=document.createElement("div");
+ box.className="msg "+role;
+
+ if(role==="bot"){
+  const label=document.createElement("div");
+  label.className="botlabel";
+  label.textContent="🧠 SMARTMITRA";
+  box.appendChild(label);
+ }
+ const content=document.createElement("div");
+ content.textContent=text;
+ box.appendChild(content);
+ chat.appendChild(box);
+ chat.scrollTop=chat.scrollHeight;
+}
+
+function renderHistory(){
+ historyBox.innerHTML="";
+ chats.forEach((item,index)=>{
+  const button=document.createElement("div");
+  button.className="historyitem";
+  button.textContent="◦ "+item.title;
+  button.onclick=()=>openChat(index);
+  historyBox.appendChild(button);
+ });
+}
+
+function saveCurrent(){
+ if(!current.length)return;
+ const title=current[0].text.slice(0,35);
+ chats.unshift({title,messages:[...current]});
+ if(chats.length>20)chats.pop();
+ renderHistory();
+}
+
+function newChat(){
+ if(current.length)saveCurrent();
+ current=[];
+ chat.innerHTML="";
+ const welcome=document.createElement("div");
+ welcome.className="welcome";
+ welcome.id="welcome";
+ welcome.innerHTML=`
+ <div class="biglogo">🧠</div>
+ <h1>Think beyond.</h1>
+ <p>Your ideas deserve intelligent answers.<br>
+ What would you like to explore today?</p>
+ <div class="suggestions">
+ <button class="suggestion" onclick="ask('Explain artificial intelligence simply')">✦ Explain AI simply</button>
+ <button class="suggestion" onclick="ask('Give me creative project ideas')">✧ Creative ideas</button>
+ <button class="suggestion" onclick="ask('Help me learn programming')">⌘ Learn programming</button>
+ <button class="suggestion" onclick="ask('Tell me something interesting')">◎ Something interesting</button>
+ </div>`;
+ chat.appendChild(welcome);
+ document.getElementById("sidebar").classList.remove("open");
+}
+
+function openChat(index){
+ current=chats[index].messages.map(m=>({...m}));
+ chat.innerHTML="";
+ current.forEach(m=>addMessage(m.role,m.text));
+ document.getElementById("sidebar").classList.remove("open");
+}
+
+function ask(text){
+ input.value=text;
+ sendMessage();
+}
+
+async function sendMessage(){
+ const value=input.value.trim();
+ if(!value||busy)return;
+
+ const welcome=document.getElementById("welcome");
+ if(welcome)welcome.remove();
+
+ busy=true;
+ send.disabled=true;
+ input.value="";
+
+ current.push({role:"user",text:value});
+ addMessage("user",value);
+
+ const loading=document.createElement("div");
+ loading.className="msg bot";
+ loading.textContent="SmartMitra is thinking...";
+ chat.appendChild(loading);
+
+ try{
+  const response=await fetch(API_URL,{
+   method:"POST",
+   headers:{"Content-Type":"application/json"},
+   body:JSON.stringify({message:value})
+  });
+
+  const data=await response.json();
+  if(!response.ok)throw new Error(data.error||"Request failed");
+  if(!data.reply)throw new Error("Empty AI response");
+
+  loading.remove();
+  current.push({role:"bot",text:data.reply});
+  addMessage("bot",data.reply);
+
+ }catch(error){
+  loading.textContent="Connection problem: "+error.message;
+ }
+
+ busy=false;
+ send.disabled=false;
+ input.focus();
+ chat.scrollTop=chat.scrollHeight;
+}
+
+input.addEventListener("keydown",e=>{
+ if(e.key==="Enter")sendMessage();
+});
+</script>
+</body>
+</html>
