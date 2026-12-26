@@ -7,6 +7,8 @@
 <meta name="theme-color" content="#090d1b">
 <title>SmartMitra AI</title>
 
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+
 <style>
 *{box-sizing:border-box}
 body{
@@ -19,14 +21,13 @@ button{cursor:pointer;color:inherit}
  width:260px;background:#10162a;
  border-right:1px solid #252e48;
  padding:20px;display:flex;flex-direction:column;
- transition:.25s
+ transition:.25s;flex-shrink:0
 }
 .brand{display:flex;align-items:center;gap:12px;margin-bottom:30px}
 .logo{
  width:43px;height:43px;border-radius:15px;
  display:grid;place-items:center;font-size:23px;
- background:linear-gradient(135deg,#05d5ff,#7654ff);
- box-shadow:0 0 25px #6555ff55
+ background:linear-gradient(135deg,#05d5ff,#7654ff)
 }
 .brand h2{font-size:19px;margin:0}
 .brand small{color:#8d9ab7}
@@ -35,7 +36,6 @@ button{cursor:pointer;color:inherit}
  background:#1a2440;border-radius:12px;
  text-align:left;font-size:14px
 }
-.newchat:hover{background:#28375c}
 .sideheading{
  color:#8491ad;font-size:11px;
  letter-spacing:2px;margin:28px 0 12px
@@ -47,7 +47,7 @@ button{cursor:pointer;color:inherit}
  overflow:hidden;text-overflow:ellipsis;
  white-space:nowrap;cursor:pointer
 }
-.historyitem:hover{background:#1c2742}
+.historyitem:hover,.historyitem.active{background:#1c2742}
 .profile{
  border-top:1px solid #29324b;
  padding-top:18px;font-size:13px;color:#aab6d1
@@ -56,27 +56,22 @@ button{cursor:pointer;color:inherit}
 header{
  height:68px;display:flex;align-items:center;
  justify-content:space-between;padding:0 22px;
- border-bottom:1px solid #222b43;background:#0d1323
+ border-bottom:1px solid #222b43;background:#0d1323;
+ flex-shrink:0
 }
 .headerleft{display:flex;align-items:center;gap:12px}
-.menu{
- background:none;border:0;font-size:23px;
- display:none
-}
+.menu{background:none;border:0;font-size:23px;display:none}
 .status{font-size:12px;color:#56dba6}
 #chat{
  flex:1;overflow:auto;padding:28px 6%;
  display:flex;flex-direction:column;gap:20px
 }
-.welcome{
- margin:auto;text-align:center;max-width:520px
-}
+.welcome{margin:auto;text-align:center;max-width:520px}
 .biglogo{
  width:75px;height:75px;border-radius:25px;
  display:grid;place-items:center;font-size:38px;
  margin:auto auto 22px;
- background:linear-gradient(135deg,#05d5ff,#7654ff);
- box-shadow:0 0 45px #6256ff55
+ background:linear-gradient(135deg,#05d5ff,#7654ff)
 }
 .welcome h1{
  font-size:36px;margin:0 0 12px;
@@ -109,9 +104,14 @@ header{
  border:1px solid #293752;border-bottom-left-radius:4px
 }
 .botlabel{color:#70d8ff;font-size:11px;margin-bottom:7px}
+.attachment-label{
+ display:block;font-size:12px;color:#bdeaff;
+ margin-bottom:8px
+}
 .composer{
  padding:14px 6% 20px;
- background:#0d1323;border-top:1px solid #222b43
+ background:#0d1323;border-top:1px solid #222b43;
+ flex-shrink:0
 }
 .inputbox{
  display:flex;align-items:center;gap:10px;
@@ -123,12 +123,27 @@ input{
  border:0;outline:0;color:white;
  padding:11px;font-size:15px
 }
+.attach{
+ width:43px;height:43px;flex:0 0 43px;
+ border:0;border-radius:13px;
+ background:#263451;color:white;font-size:24px
+}
 .send{
- width:43px;height:43px;border:0;border-radius:13px;
+ width:43px;height:43px;flex:0 0 43px;
+ border:0;border-radius:13px;
  background:linear-gradient(135deg,#04c9ee,#7654ff);
  font-size:19px
 }
 .send:disabled{opacity:.5}
+#fileInput{display:none}
+#filePreview{
+ display:none;color:#a9dfff;font-size:12px;
+ padding:8px 12px
+}
+.removeFile{
+ border:0;background:none;color:#ff8b9b;
+ margin-left:10px;font-size:15px
+}
 .note{text-align:center;color:#65718d;font-size:10px;margin-top:11px}
 @media(max-width:650px){
  .sidebar{
@@ -189,12 +204,27 @@ input{
  </section>
 
  <footer class="composer">
+  <div id="filePreview"></div>
+
   <div class="inputbox">
-   <input id="message" placeholder="Ask SmartMitra anything..."
+   <button class="attach"
+    onclick="document.getElementById('fileInput').click()"
+    title="Attach photo or document">＋</button>
+
+   <input type="file" id="fileInput"
+    accept="image/jpeg,image/png,image/webp,image/gif,.pdf,.txt"
+    onchange="handleFile(this.files[0])">
+
+   <input id="message" type="text"
+    placeholder="Ask SmartMitra anything..."
     autocomplete="off">
+
    <button class="send" id="send" onclick="sendMessage()">➤</button>
   </div>
-  <div class="note">SmartMitra can make mistakes. Check important information.</div>
+
+  <div class="note">
+   SmartMitra can make mistakes. Check important information.
+  </div>
  </footer>
 </main>
 
@@ -206,16 +236,47 @@ const chat=document.getElementById("chat");
 const input=document.getElementById("message");
 const send=document.getElementById("send");
 const historyBox=document.getElementById("history");
+const fileInput=document.getElementById("fileInput");
+const filePreview=document.getElementById("filePreview");
+
+const STORAGE_KEY="smartmitra_chats_v2";
 
 let chats=[];
 let current=[];
+let currentChatId=null;
 let busy=false;
+let selectedFile=null;
+
+if(window.pdfjsLib){
+ pdfjsLib.GlobalWorkerOptions.workerSrc=
+ "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
+}
+
+function makeId(){
+ return Date.now().toString()+"_"+Math.random().toString(36).slice(2,8);
+}
 
 function toggleMenu(){
  document.getElementById("sidebar").classList.toggle("open");
 }
 
-function addMessage(role,text){
+function showWelcome(){
+ chat.innerHTML=`
+ <div class="welcome" id="welcome">
+  <div class="biglogo">🧠</div>
+  <h1>Think beyond.</h1>
+  <p>Your ideas deserve intelligent answers.<br>
+  What would you like to explore today?</p>
+  <div class="suggestions">
+   <button class="suggestion" onclick="ask('Explain artificial intelligence simply')">✦ Explain AI simply</button>
+   <button class="suggestion" onclick="ask('Give me creative project ideas')">✧ Creative ideas</button>
+   <button class="suggestion" onclick="ask('Help me learn programming')">⌘ Learn programming</button>
+   <button class="suggestion" onclick="ask('Tell me something interesting')">◎ Something interesting</button>
+  </div>
+ </div>`;
+}
+
+function addMessage(role,text,fileName=""){
  const box=document.createElement("div");
  box.className="msg "+role;
 
@@ -225,58 +286,113 @@ function addMessage(role,text){
   label.textContent="🧠 SMARTMITRA";
   box.appendChild(label);
  }
+
+ if(fileName){
+  const attachment=document.createElement("span");
+  attachment.className="attachment-label";
+  attachment.textContent="📎 "+fileName;
+  box.appendChild(attachment);
+ }
+
  const content=document.createElement("div");
  content.textContent=text;
  box.appendChild(content);
+
  chat.appendChild(box);
  chat.scrollTop=chat.scrollHeight;
 }
 
-function renderHistory(){
- historyBox.innerHTML="";
- chats.forEach((item,index)=>{
-  const button=document.createElement("div");
-  button.className="historyitem";
-  button.textContent="◦ "+item.title;
-  button.onclick=()=>openChat(index);
-  historyBox.appendChild(button);
- });
+function saveChats(){
+ try{
+  localStorage.setItem(STORAGE_KEY,JSON.stringify(chats));
+ }catch(error){
+  console.warn("Could not save chat history",error);
+ }
 }
 
 function saveCurrent(){
  if(!current.length)return;
- const title=current[0].text.slice(0,35);
- chats.unshift({title,messages:[...current]});
- if(chats.length>20)chats.pop();
+
+ let existing=chats.find(c=>c.id===currentChatId);
+
+ if(!existing){
+  existing={
+   id:currentChatId||makeId(),
+   title:current[0].text.slice(0,35)||"New Chat",
+   messages:[]
+  };
+  currentChatId=existing.id;
+  chats.unshift(existing);
+ }
+
+ existing.messages=current.map(m=>({...m}));
+ existing.title=current[0].text.slice(0,35)||"New Chat";
+
+ chats=chats.filter(c=>c.id!==existing.id);
+ chats.unshift(existing);
+
+ if(chats.length>30)chats=chats.slice(0,30);
+
+ saveChats();
  renderHistory();
 }
 
-function newChat(){
- if(current.length)saveCurrent();
- current=[];
- chat.innerHTML="";
- const welcome=document.createElement("div");
- welcome.className="welcome";
- welcome.id="welcome";
- welcome.innerHTML=`
- <div class="biglogo">🧠</div>
- <h1>Think beyond.</h1>
- <p>Your ideas deserve intelligent answers.<br>
- What would you like to explore today?</p>
- <div class="suggestions">
- <button class="suggestion" onclick="ask('Explain artificial intelligence simply')">✦ Explain AI simply</button>
- <button class="suggestion" onclick="ask('Give me creative project ideas')">✧ Creative ideas</button>
- <button class="suggestion" onclick="ask('Help me learn programming')">⌘ Learn programming</button>
- <button class="suggestion" onclick="ask('Tell me something interesting')">◎ Something interesting</button>
- </div>`;
- chat.appendChild(welcome);
- document.getElementById("sidebar").classList.remove("open");
+function renderHistory(){
+ historyBox.innerHTML="";
+
+ chats.forEach(item=>{
+  const button=document.createElement("div");
+  button.className="historyitem"+
+   (item.id===currentChatId?" active":"");
+  button.textContent="◦ "+item.title;
+  button.onclick=()=>openChat(item.id);
+  historyBox.appendChild(button);
+ });
 }
 
-function openChat(index){
- current=chats[index].messages.map(m=>({...m}));
+function loadChats(){
+ try{
+  const saved=localStorage.getItem(STORAGE_KEY);
+  chats=saved?JSON.parse(saved):[];
+  if(!Array.isArray(chats))chats=[];
+ }catch(error){
+  chats=[];
+ }
+ renderHistory();
+
+ if(chats.length){
+  openChat(chats[0].id);
+ }else{
+  showWelcome();
+ }
+}
+
+function newChat(){
+ saveCurrent();
+ current=[];
+ currentChatId=null;
+ selectedFile=null;
+ fileInput.value="";
+ updateFilePreview();
+ showWelcome();
+ renderHistory();
+ document.getElementById("sidebar").classList.remove("open");
+ input.focus();
+}
+
+function openChat(id){
+ const selected=chats.find(c=>c.id===id);
+ if(!selected)return;
+
+ currentChatId=id;
+ current=selected.messages.map(m=>({...m}));
  chat.innerHTML="";
- current.forEach(m=>addMessage(m.role,m.text));
+
+ current.forEach(m=>{
+  addMessage(m.role,m.text,m.fileName||"");
+ });
+
+ renderHistory();
  document.getElementById("sidebar").classList.remove("open");
 }
 
@@ -285,39 +401,214 @@ function ask(text){
  sendMessage();
 }
 
+function updateFilePreview(){
+ if(selectedFile){
+  filePreview.style.display="block";
+  filePreview.textContent="📎 "+selectedFile.name;
+
+  const remove=document.createElement("button");
+  remove.className="removeFile";
+  remove.textContent="✕";
+  remove.onclick=removeSelectedFile;
+  filePreview.appendChild(remove);
+ }else{
+  filePreview.style.display="none";
+  filePreview.textContent="";
+ }
+}
+
+function removeSelectedFile(){
+ selectedFile=null;
+ fileInput.value="";
+ updateFilePreview();
+}
+
+async function readFileAsDataURL(file){
+ return new Promise((resolve,reject)=>{
+  const reader=new FileReader();
+  reader.onload=()=>resolve(reader.result);
+  reader.onerror=()=>reject(new Error("Could not read image"));
+  reader.readAsDataURL(file);
+ });
+}
+
+async function readTextFile(file){
+ return new Promise((resolve,reject)=>{
+  const reader=new FileReader();
+  reader.onload=()=>resolve(reader.result);
+  reader.onerror=()=>reject(new Error("Could not read text file"));
+  reader.readAsText(file);
+ });
+}
+
+async function readPDF(file){
+ if(!window.pdfjsLib){
+  throw new Error("PDF reader could not load. Check your internet.");
+ }
+
+ const buffer=await file.arrayBuffer();
+ const pdf=await pdfjsLib.getDocument({
+  data:new Uint8Array(buffer)
+ }).promise;
+
+ let fullText="";
+
+ for(let pageNumber=1;pageNumber<=pdf.numPages;pageNumber++){
+  const page=await pdf.getPage(pageNumber);
+  const content=await page.getTextContent();
+
+  const pageText=content.items
+   .map(item=>item.str)
+   .join(" ");
+
+  fullText+="\nPage "+pageNumber+":\n"+pageText;
+
+  if(fullText.length>30000){
+   fullText=fullText.slice(0,30000);
+   break;
+  }
+ }
+
+ if(!fullText.trim()){
+  throw new Error("No readable text found in this PDF.");
+ }
+
+ return fullText;
+}
+
+async function handleFile(file){
+ if(!file)return;
+
+ const allowed=[
+  "image/jpeg","image/png","image/webp","image/gif",
+  "application/pdf","text/plain"
+ ];
+
+ const isText=file.name.toLowerCase().endsWith(".txt");
+ const isPDF=file.name.toLowerCase().endsWith(".pdf");
+
+ if(!allowed.includes(file.type)&&!isText&&!isPDF){
+  alert("Please select a JPG, PNG, WEBP, GIF, PDF or TXT file.");
+  fileInput.value="";
+  return;
+ }
+
+ if(file.size>8*1024*1024){
+  alert("File is too large. Please choose a file under 8 MB.");
+  fileInput.value="";
+  return;
+ }
+
+ selectedFile=file;
+ updateFilePreview();
+}
+
+async function prepareAttachment(file){
+ const name=file.name.toLowerCase();
+
+ if(file.type.startsWith("image/")){
+  const imageData=await readFileAsDataURL(file);
+
+  if(imageData.length>7000000){
+   throw new Error("Image is too large to send. Choose a smaller image.");
+  }
+
+  return {imageData,documentText:""};
+ }
+
+ if(file.type==="application/pdf"||name.endsWith(".pdf")){
+  const documentText=await readPDF(file);
+  return {imageData:null,documentText};
+ }
+
+ if(file.type==="text/plain"||name.endsWith(".txt")){
+  const documentText=await readTextFile(file);
+  return {imageData:null,documentText:documentText.slice(0,30000)};
+ }
+
+ throw new Error("Unsupported file type.");
+}
+
 async function sendMessage(){
  const value=input.value.trim();
- if(!value||busy)return;
 
- const welcome=document.getElementById("welcome");
- if(welcome)welcome.remove();
+ if((!value&&!selectedFile)||busy)return;
+
+ const file=selectedFile;
+ const fileName=file?file.name:"";
 
  busy=true;
  send.disabled=true;
  input.value="";
 
- current.push({role:"user",text:value});
- addMessage("user",value);
+ const welcome=document.getElementById("welcome");
+ if(welcome)welcome.remove();
+
+ selectedFile=null;
+ fileInput.value="";
+ updateFilePreview();
+
+ current.push({
+  role:"user",
+  text:value||"Please examine this attachment.",
+  fileName
+ });
+
+ addMessage(
+  "user",
+  value||"Please examine this attachment.",
+  fileName
+ );
+
+ saveCurrent();
 
  const loading=document.createElement("div");
  loading.className="msg bot";
  loading.textContent="SmartMitra is thinking...";
  chat.appendChild(loading);
+ chat.scrollTop=chat.scrollHeight;
 
  try{
+  let attachment={
+   imageData:null,
+   documentText:""
+  };
+
+  if(file){
+   attachment=await prepareAttachment(file);
+  }
+
   const response=await fetch(API_URL,{
    method:"POST",
    headers:{"Content-Type":"application/json"},
-   body:JSON.stringify({message:value})
+   body:JSON.stringify({
+    message:value||"Please examine this attachment.",
+    imageData:attachment.imageData,
+    documentText:attachment.documentText,
+    fileName:fileName
+   })
   });
 
   const data=await response.json();
-  if(!response.ok)throw new Error(data.error||"Request failed");
-  if(!data.reply)throw new Error("Empty AI response");
+
+  if(!response.ok){
+   throw new Error(data.error||"Request failed");
+  }
+
+  if(!data.reply){
+   throw new Error("Empty AI response");
+  }
 
   loading.remove();
-  current.push({role:"bot",text:data.reply});
+
+  current.push({
+   role:"bot",
+   text:data.reply,
+   fileName:""
+  });
+
   addMessage("bot",data.reply);
+  saveCurrent();
 
  }catch(error){
   loading.textContent="Connection problem: "+error.message;
@@ -329,9 +620,12 @@ async function sendMessage(){
  chat.scrollTop=chat.scrollHeight;
 }
 
-input.addEventListener("keydown",e=>{
- if(e.key==="Enter")sendMessage();
+input.addEventListener("keydown",event=>{
+ if(event.key==="Enter")sendMessage();
 });
+
+loadChats();
 </script>
+
 </body>
 </html>
