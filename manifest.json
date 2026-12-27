@@ -1,0 +1,10 @@
+{
+  "name": "SmartMitra AI",
+  "short_name": "SmartMitra",
+  "description": "Your intelligent AI assistant",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#090d1b",
+  "theme_color": "#090d1b"
+}
