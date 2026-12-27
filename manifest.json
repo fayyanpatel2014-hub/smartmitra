@@ -1,4 +1,5 @@
 {
+  "id": "./",
   "name": "SmartMitra AI",
   "short_name": "SmartMitra",
   "description": "Your intelligent AI assistant",
@@ -12,12 +13,14 @@
     {
       "src": "./icon-192.png",
       "sizes": "192x192",
-      "type": "image/png"
+      "type": "image/png",
+      "purpose": "any"
     },
     {
       "src": "./icon-512.png",
       "sizes": "512x512",
-      "type": "image/png"
+      "type": "image/png",
+      "purpose": "any"
     }
   ]
 }
