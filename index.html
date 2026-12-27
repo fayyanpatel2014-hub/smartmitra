@@ -184,6 +184,8 @@ input{
  .inputbox{gap:6px}
 }
 </style>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#090d1b">
 </head>
 
 <body>
@@ -851,3 +853,12 @@ window.ask = ask;
 
 loadChats();
 </script>
+<script>
+if ("serviceWorker" in navigator) {
+  window.addEventListener("load", () => {
+    navigator.serviceWorker.register("./sw.js")
+      .then(() => console.log("SmartMitra Service Worker Ready"))
+      .catch(error => console.log("Service Worker Error:", error));
+  });
+}
+</script>l
