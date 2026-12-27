@@ -819,7 +819,7 @@ async function sendMessage(){
 
   const data=await response.json();
 
-1<div></div> if(!response.ok){
+if(!response.ok){
    throw new Error(data.error||"Request failed");
   }
 
@@ -849,6 +849,7 @@ async function sendMessage(){
 }
 
 window.sendMessage = sendMessage;
+alert("SmartMitra JavaScript Loaded");
 window.ask = ask;
 
 loadChats();
@@ -861,4 +862,4 @@ if ("serviceWorker" in navigator) {
       .catch(error => console.log("Service Worker Error:", error));
   });
 }
-</script>l
+</script>
