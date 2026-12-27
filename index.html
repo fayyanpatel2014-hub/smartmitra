@@ -114,7 +114,7 @@ header{
  flex-shrink:0
 }
 .inputbox{
- display:flex;align-items:center;gap:10px;
+ display:flex;align-items:center;gap:8px;
  padding:8px;background:#172139;
  border:1px solid #34415f;border-radius:17px
 }
@@ -123,18 +123,28 @@ input{
  border:0;outline:0;color:white;
  padding:11px;font-size:15px
 }
-.attach{
- width:43px;height:43px;flex:0 0 43px;
+.attach,.send,.modebtn{
+ height:43px;flex:0 0 43px;
  border:0;border-radius:13px;
+}
+.attach{
  background:#263451;color:white;font-size:24px
 }
 .send{
- width:43px;height:43px;flex:0 0 43px;
- border:0;border-radius:13px;
  background:linear-gradient(135deg,#04c9ee,#7654ff);
  font-size:19px
 }
 .send:disabled{opacity:.5}
+.modebtn{
+ width:auto;flex:0 0 auto;
+ padding:0 12px;background:#263451;
+ color:#b9c8e8;font-size:12px;
+ white-space:nowrap
+}
+.modebtn.active{
+ background:linear-gradient(135deg,#04c9ee,#7654ff);
+ color:white
+}
 #fileInput{display:none}
 #filePreview{
  display:none;color:#a9dfff;font-size:12px;
@@ -145,6 +155,19 @@ input{
  margin-left:10px;font-size:15px
 }
 .note{text-align:center;color:#65718d;font-size:10px;margin-top:11px}
+.generated-image{
+ display:block;width:100%;max-width:520px;
+ height:auto;border-radius:12px;margin-top:12px
+}
+.download-image{
+ display:inline-block;margin-top:12px;
+ color:#70d8ff;text-decoration:none;font-size:13px
+}
+.mode-note{
+ display:none;color:#9ccaff;font-size:11px;
+ padding:5px 10px 8px
+}
+.mode-note.visible{display:block}
 @media(max-width:650px){
  .sidebar{
   position:fixed;z-index:5;top:0;bottom:0;left:0;
@@ -157,6 +180,8 @@ input{
  .welcome h1{font-size:29px}
  .msg{max-width:92%}
  .suggestions{grid-template-columns:1fr}
+ .modebtn{padding:0 8px;font-size:11px}
+ .inputbox{gap:6px}
 }
 </style>
 </head>
@@ -175,7 +200,7 @@ input{
 
  <div class="profile">
   ✦ SmartMitra AI<br>
-  <small>Powered by Groq</small>
+  <small>Powered by Groq + Cloudflare AI</small>
  </div>
 </aside>
 
@@ -206,6 +231,10 @@ input{
  <footer class="composer">
   <div id="filePreview"></div>
 
+  <div class="mode-note" id="modeNote">
+   ✨ Image mode: describe a new image or attach a photo to edit.
+  </div>
+
   <div class="inputbox">
    <button class="attach"
     onclick="document.getElementById('fileInput').click()"
@@ -214,6 +243,9 @@ input{
    <input type="file" id="fileInput"
     accept="image/jpeg,image/png,image/webp,image/gif,.pdf,.txt"
     onchange="handleFile(this.files[0])">
+
+   <button class="modebtn" id="modeBtn"
+    onclick="toggleCreateMode()">✦ Create Image</button>
 
    <input id="message" type="text"
     placeholder="Ask SmartMitra anything..."
@@ -238,6 +270,8 @@ const send=document.getElementById("send");
 const historyBox=document.getElementById("history");
 const fileInput=document.getElementById("fileInput");
 const filePreview=document.getElementById("filePreview");
+const modeBtn=document.getElementById("modeBtn");
+const modeNote=document.getElementById("modeNote");
 
 const STORAGE_KEY="smartmitra_chats_v2";
 
@@ -246,6 +280,7 @@ let current=[];
 let currentChatId=null;
 let busy=false;
 let selectedFile=null;
+let createMode=false;
 
 if(window.pdfjsLib){
  pdfjsLib.GlobalWorkerOptions.workerSrc=
@@ -258,6 +293,25 @@ function makeId(){
 
 function toggleMenu(){
  document.getElementById("sidebar").classList.toggle("open");
+}
+
+function toggleCreateMode(){
+ createMode=!createMode;
+
+ modeBtn.classList.toggle("active",createMode);
+ modeNote.classList.toggle("visible",createMode);
+
+ input.placeholder=createMode
+  ?"Describe the image you want to create or edit..."
+  :"Ask SmartMitra anything...";
+
+ if(createMode){
+  modeBtn.textContent="✦ Image Mode ON";
+ }else{
+  modeBtn.textContent="✦ Create Image";
+ }
+
+ input.focus();
 }
 
 function showWelcome(){
@@ -297,6 +351,36 @@ function addMessage(role,text,fileName=""){
  const content=document.createElement("div");
  content.textContent=text;
  box.appendChild(content);
+
+ chat.appendChild(box);
+ chat.scrollTop=chat.scrollHeight;
+}
+
+function addGeneratedImage(imageData){
+ const box=document.createElement("div");
+ box.className="msg bot";
+
+ const label=document.createElement("div");
+ label.className="botlabel";
+ label.textContent="🧠 SMARTMITRA IMAGE STUDIO";
+ box.appendChild(label);
+
+ const caption=document.createElement("div");
+ caption.textContent="Your image is ready!";
+ box.appendChild(caption);
+
+ const img=document.createElement("img");
+ img.className="generated-image";
+ img.src=imageData;
+ img.alt="AI generated image";
+ box.appendChild(img);
+
+ const download=document.createElement("a");
+ download.className="download-image";
+ download.href=imageData;
+ download.download="SmartMitra-Image.png";
+ download.textContent="⬇ Save image to phone";
+ box.appendChild(download);
 
  chat.appendChild(box);
  chat.scrollTop=chat.scrollHeight;
@@ -374,6 +458,9 @@ function newChat(){
  selectedFile=null;
  fileInput.value="";
  updateFilePreview();
+
+ if(createMode)toggleCreateMode();
+
  showWelcome();
  renderHistory();
  document.getElementById("sidebar").classList.remove("open");
@@ -430,6 +517,7 @@ async function readFileAsDataURL(file){
   reader.onerror=()=>reject(new Error("Could not read image"));
   reader.readAsDataURL(file);
  });
+
 }
 
 async function readTextFile(file){
@@ -503,6 +591,50 @@ async function handleFile(file){
  updateFilePreview();
 }
 
+// Resize an uploaded photo for the image editing model.
+async function resizeImageForEditing(file){
+ return new Promise((resolve,reject)=>{
+  const url=URL.createObjectURL(file);
+  const image=new Image();
+
+  image.onload=()=>{
+   try{
+    const maxSize=512;
+    const scale=Math.min(
+     maxSize/image.width,
+     maxSize/image.height,
+     1
+    );
+
+    const width=Math.max(1,Math.round(image.width*scale));
+    const height=Math.max(1,Math.round(image.height*scale));
+
+    const canvas=document.createElement("canvas");
+    canvas.width=width;
+    canvas.height=height;
+
+    const context=canvas.getContext("2d");
+    context.drawImage(image,0,0,width,height);
+
+    const data=canvas.toDataURL("image/jpeg",0.85);
+
+    URL.revokeObjectURL(url);
+    resolve(data);
+   }catch(error){
+    URL.revokeObjectURL(url);
+    reject(error);
+   }
+  };
+
+  image.onerror=()=>{
+   URL.revokeObjectURL(url);
+   reject(new Error("Could not open the selected photo."));
+  };
+
+  image.src=url;
+ });
+}
+
 async function prepareAttachment(file){
  const name=file.name.toLowerCase();
 
@@ -529,7 +661,101 @@ async function prepareAttachment(file){
  throw new Error("Unsupported file type.");
 }
 
+// CREATE OR EDIT IMAGE
+async function generateImage(){
+ const value=input.value.trim();
+ const file=selectedFile;
+
+ if(!value){
+  alert("Please describe the image you want.");
+  return;
+ }
+
+ if(file&&!file.type.startsWith("image/")){
+  alert("Image mode only supports photo attachments. Please choose an image.");
+  return;
+ }
+
+ busy=true;
+ send.disabled=true;
+ input.value="";
+
+ const welcome=document.getElementById("welcome");
+ if(welcome)welcome.remove();
+
+ selectedFile=null;
+ fileInput.value="";
+ updateFilePreview();
+
+ current.push({
+  role:"user",
+  text:value,
+  fileName:file?file.name:""
+ });
+
+ addMessage("user",value,file?file.name:"");
+ saveCurrent();
+
+ const loading=document.createElement("div");
+ loading.className="msg bot";
+ loading.textContent="✨ SmartMitra is creating your image...";
+ chat.appendChild(loading);
+ chat.scrollTop=chat.scrollHeight;
+
+ try{
+  let imageData=null;
+
+  if(file){
+   imageData=await resizeImageForEditing(file);
+  }
+
+  const response=await fetch(API_URL,{
+   method:"POST",
+   headers:{"Content-Type":"application/json"},
+   body:JSON.stringify({
+    action:"generate_image",
+    message:value,
+    imageData:imageData
+   })
+  });
+
+  const data=await response.json();
+
+  if(!response.ok){
+   throw new Error(data.error||"Image generation failed.");
+  }
+
+  if(!data.imageData){
+   throw new Error("The AI did not return an image.");
+  }
+
+  loading.remove();
+
+  current.push({
+   role:"bot",
+   text:"Your generated image is ready!"
+  });
+
+  addGeneratedImage(data.imageData);
+  saveCurrent();
+
+ }catch(error){
+  loading.textContent="Image error: "+error.message;
+ }
+
+ busy=false;
+ send.disabled=false;
+ input.focus();
+ chat.scrollTop=chat.scrollHeight;
+}
+
+// NORMAL CHAT
 async function sendMessage(){
+ if(createMode){
+  await generateImage();
+  return;
+ }
+
  const value=input.value.trim();
 
  if((!value&&!selectedFile)||busy)return;
@@ -591,7 +817,7 @@ async function sendMessage(){
 
   const data=await response.json();
 
-  if(!response.ok){
+1<div></div> if(!response.ok){
    throw new Error(data.error||"Request failed");
   }
 
@@ -612,7 +838,7 @@ async function sendMessage(){
 
  }catch(error){
   loading.textContent="Connection problem: "+error.message;
- }
+  }
 
  busy=false;
  send.disabled=false;
@@ -620,12 +846,8 @@ async function sendMessage(){
  chat.scrollTop=chat.scrollHeight;
 }
 
-input.addEventListener("keydown",event=>{
- if(event.key==="Enter")sendMessage();
-});
+window.sendMessage = sendMessage;
+window.ask = ask;
 
 loadChats();
 </script>
-
-</body>
-</html>
